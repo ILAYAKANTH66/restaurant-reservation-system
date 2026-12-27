@@ -1,247 +1,71 @@
 # Restaurant Reservation System
 
-A full-stack MERN (MongoDB, Express.js, React.js, Node.js) application for restaurant table reservations with role-based access control.
+A table booking app for customers, restaurant owners and administrators. Customers can find a restaurant and request seats for a specific time. Owners can see incoming requests and update booking status.
 
-## Features
+**React 18 · Node.js · Express · MongoDB · Mongoose · Tailwind CSS**
 
-### 🍽️ **For Customers**
+[Booking routes](server/routes/reservations.js) · [Reservation model](server/models/Reservation.js) · [Access controls](server/middleware/auth.js) · [React client](client/src/)
 
-- Browse restaurants with search and filtering
-- View restaurant details, ratings, and availability
-- Make table reservations with custom requirements
-- Manage personal reservations (view, cancel)
-- User profile management
+## How a reservation works
 
-### 🏪 **For Restaurant Owners**
-- Restaurant management dashboard
-- View and manage incoming reservations
-- Update reservation status (confirm, cancel, complete)
-- Restaurant profile and settings management
+The API checks the number of **seats** already reserved for the same restaurant, date and time. For example, if a restaurant has 10 seats and two parties of three have booked the 7 PM slot, a party of four can still book. A party of five would exceed capacity.
 
-### 👨‍💼 **For Administrators**
-- System-wide user management
-- Restaurant oversight and management
-- Comprehensive analytics and reporting
-- System health monitoring
-
-## Tech Stack
-
-### Backend
-- **Node.js** - Runtime environment
-- **Express.js** - Web framework
-- **MongoDB** - Database
-- **Mongoose** - ODM for MongoDB
-- **JWT** - Authentication
-- **bcryptjs** - Password hashing
-- **express-validator** - Input validation
-
-### Frontend
-- **React.js** - UI library
-- **React Router** - Client-side routing
-- **Axios** - HTTP client
-- **React Hook Form** - Form management
-- **Tailwind CSS** - Styling
-- **Lucide React** - Icons
-- **React Hot Toast** - Notifications
-
-## Project Structure
-
-```
-restaurant-reservation
-├── server/                 # Backend
-│   ├── models/            # Database models
-│   ├── routes/            # API routes
-│   ├── middleware/        # Custom middleware
-│   └── index.js           # Server entry point
-├── client/                # Frontend
-│   ├── public/            # Static files
-│   ├── src/
-│   │   ├── components/    # Reusable components
-│   │   ├── pages/         # Page components
-│   │   ├── contexts/      # React contexts
-│   │   └── index.js       # App entry point
-│   └── package.json
-├── package.json           # Root package.json
-└── README.md
+```mermaid
+flowchart TD
+    A["Customer selects a time and party size"] --> B["Check sign-in and booking details"]
+    B --> C{"Active restaurant and future date?"}
+    C -->|No| D["Return an error"]
+    C -->|Yes| E["Count guests in pending and confirmed bookings for this slot"]
+    E --> F{"Enough seats left?"}
+    F -->|Yes| G["Save a pending reservation"]
+    F -->|No| H["Return a capacity warning"]
 ```
 
-## Getting Started
+## What each user can do
 
-### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (local or cloud)
-- npm or yarn
+| Role | Actions |
+| --- | --- |
+| Customer | Search by name or cuisine, filter listings, request a table, add special requests and review personal bookings |
+| Restaurant owner | Maintain restaurant details, review incoming requests and confirm, cancel or complete bookings |
+| Administrator | Manage users, oversee restaurant listings and review activity |
 
-### Installation
+## Inside the backend
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd restaurant-reservation
-   ```
+- **Access control.** Express middleware verifies a JWT, loads the active user and checks role permissions on restricted routes.
+- **Input validation.** Reservation requests require a restaurant, date, time, party size from 1 to 20 and contact details.
+- **Data model.** Each reservation references a user and a restaurant. Compound indexes support queries by restaurant, date and time, and by user and date.
 
-2. **Install dependencies**
-   ```bash
-   # Install backend dependencies
-   npm install
-   
-   # Install frontend dependencies
-   cd client
-   npm install
-   cd ..
-   ```
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/reservations` | Request a reservation |
+| GET | `/api/reservations/my-reservations` | List the signed-in customer's reservations |
+| PATCH | `/api/reservations/:id/status` | Update the booking status as an owner or administrator |
 
-3. **Environment Setup**
-   ```bash
-   # Copy environment example
-   cp env.example .env
-   
-   # Edit .env file with your configuration
-   PORT=5000
-   MONGODB_URI=mongodb://localhost:27017/restaurant-reservation
-   JWT_SECRET=your-super-secret-jwt-key
-   ```
+## Run locally
 
-4. **Start the application**
-   ```bash
-   # Development mode (runs both frontend and backend)
-   npm run dev
-   
-   # Or run separately:
-   # Backend only
-   npm run server
-   
-   # Frontend only
-   npm run client
-   ```
+Use Node.js 22, npm and a running MongoDB development instance. From the repository root, install both sets of dependencies.
 
-5. **Access the application**
-   - Frontend: http://localhost:3000
-   - Backend API: http://localhost:5000
+```sh
+npm ci
+npm --prefix client ci
+```
 
-## API Endpoints
+Create a local `.env` in the repository root. Replace the secret placeholder with a private random value and keep the file out of Git.
 
-### Authentication
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `GET /api/auth/profile` - Get user profile
-- `PUT /api/auth/profile` - Update user profile
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/restaurant_dev
+JWT_SECRET=<your-private-random-secret>
+PORT=5000
+```
 
-### Restaurants
-- `GET /api/restaurants` - Get all restaurants
-- `GET /api/restaurants/:id` - Get restaurant by ID
-- `POST /api/restaurants` - Create restaurant (owner/admin)
-- `PUT /api/restaurants/:id` - Update restaurant (owner/admin)
-- `DELETE /api/restaurants/:id` - Delete restaurant (owner/admin)
+Start both the API and the React client.
 
-### Reservations
-- `POST /api/reservations` - Create reservation
-- `GET /api/reservations/my-reservations` - Get user reservations
-- `GET /api/reservations/:id` - Get reservation by ID
-- `PATCH /api/reservations/:id/status` - Update reservation status
-- `PATCH /api/reservations/:id/cancel` - Cancel reservation
+```sh
+npm run dev
+```
 
-### Users (Admin only)
-- `GET /api/users` - Get all users
-- `GET /api/users/:id` - Get user by ID
-- `PATCH /api/users/:id/role` - Update user role
-- `PATCH /api/users/:id/status` - Toggle user status
-
-
-## User Roles
-
-### Customer
-- Browse and search restaurants
-- Make reservations
-- Manage personal reservations
-- Update profile
-
-### Restaurant Owner
-- Manage owned restaurants
-- View and manage reservations
-- Update restaurant information
-- Access restaurant dashboard
-
-### Administrator
-- Full system access
-- User management
-- Restaurant oversight
-- System analytics
-
-## Database Models
-
-### User
-- Basic info (name, email, phone)
-- Role-based access (customer, restaurant_owner, admin)
-- Authentication (password, JWT tokens)
-- Account status
-
-### Restaurant
-- Restaurant details (name, description, cuisine)
-- Contact information (phone, email, website)
-- Location and capacity
-- Operating hours and features
-- Owner reference
-
-### Reservation
-- Restaurant and user references
-- Booking details (date, time, party size)
-- Status tracking (pending, confirmed, cancelled, completed)
-- Special requests and notes
-
-## Features in Detail
-
-### 🔍 **Search & Filtering**
-- Search by restaurant name, cuisine, or description
-- Filter by cuisine type, price range, and rating
-- Sort by rating, name, or distance
-
-### 📅 **Reservation System**
-- Real-time availability checking
-- Capacity management
-- Date and time validation
-- Special requests handling
-
-### 🔐 **Security**
-- JWT-based authentication
-- Password hashing with bcrypt
-- Role-based access control
-- Input validation and sanitization
-
-### 📱 **Responsive Design**
-- Mobile-first approach
-- Modern UI with Tailwind CSS
-- Intuitive user experience
-- Cross-browser compatibility
-
-## Deployment
-
-### Backend Deployment
-1. Set up MongoDB Atlas or local MongoDB
-2. Configure environment variables
-3. Deploy to Heroku, Vercel, or similar platform
-
-### Frontend Deployment
-1. Build the React app: `npm run build`
-2. Deploy to Netlify, Vercel, or similar platform
-3. Configure API endpoint URLs
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+Open the [customer interface](http://localhost:3000) or the [API status page](http://localhost:5000). A new database starts without restaurant listings. Review the [seed script](server/seed/) before adding sample records to a disposable development database.
 
 ## License
 
-This project is licensed under the MIT License.
-
-## Support
-
-For support and questions, please open an issue in the repository.
-
----
-
-**Built with ❤️ using the MERN stack**
+MIT, as declared in [package.json](package.json).
